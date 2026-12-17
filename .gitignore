@@ -1,0 +1,18 @@
+# Clips are confidential: never commit them
+clips/
+*.mp4
+*.mov
+# Generated
+outputs/
+cache/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+# Brief and private material
+*.docx
+*.pdf
+# Client-supplied materials
+README.txt
+SHA256SUMS.txt
+data/

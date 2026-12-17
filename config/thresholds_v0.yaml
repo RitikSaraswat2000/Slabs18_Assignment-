@@ -1,0 +1,162 @@
+# Rule thresholds v0: copied from research/shot_metric_spec.md (sections 1a, 3, 4)
+# plus the defaults approved for checkpoint 4. NOTHING here was set from the clips.
+#
+# Rule forms
+#   [metric, ">=", thr]          s = sigmoid((value - thr) / width)
+#   [metric, "<=", thr]          s = sigmoid((thr - value) / width)
+#   [metric, "between", lo, hi]  s = min(s(>= lo), s(<= hi))
+#   [metric, "abs<=", thr]       s = sigmoid((thr - |value|) / width)
+#   {any: [rule, rule]}          s = max of the rules  (spec "or")
+#   [vote, front|back|advance|minimal]   s = footwork vote class score (spec 1a)
+# A rule whose metric can't be measured gets s = 0.5 (no evidence either way).
+
+widths:            # approved default 1: fixed width per unit
+  m: 0.05
+  T: 0.1
+  deg: 5
+  ratio: 0.1
+
+units:             # unit of every metric the rules use
+  F1_front_along_m: m
+  F3_back_along_m: m
+  F4_back_across_m: m
+  F5_base_along_m: m
+  F6_front_knee_min_deg: deg
+  F7_stride_sep_T: T
+  K1_back_knee_ratio: ratio
+  K2_body_lowering_T: T
+  H1_head_over_front_T: T
+  H2_head_drop_T: T
+  P1_wrist_path_T: T
+  P2_swing_plane_ratio: ratio
+  P3_swing_toward_off_T: T
+  P4_followthrough_height_T: T
+  P5_lowest_hands_vs_hips_T: T
+  P6_arm_extension_T: T
+  R1_open_T: T                # derived: shoulder width at t_c minus stance width, in T (default 4)
+  hook_wrist_above_nose_T: T
+
+along_pitch:       # approved default 2
+  metrics: [F1_front_along_m, F3_back_along_m, F5_base_along_m]
+  max_plausible_abs_m: 1.5    # human stride limit; larger values are dropped
+  # spec 1a: also dropped when stance jitter (F1F3_noise_m) exceeds the rule's |threshold|
+
+footwork_vote:     # spec 1a; class score = mean of its signals' s
+  front:   [[F1_front_along_m, ">=", 0.30], [K2_body_lowering_T, ">=", 0.25], [F6_front_knee_min_deg, "<=", 150], [F7_stride_sep_T, ">=", 0.05]]
+  back:    [[F3_back_along_m, "<=", -0.15], [K2_body_lowering_T, "<=", 0.10], [F6_front_knee_min_deg, ">=", 160], [F7_stride_sep_T, ">=", 0.05]]
+  advance: [[F5_base_along_m, ">=", 0.60], [F3_back_along_m, ">=", 0.30]]
+  minimal: [[F7_stride_sep_T, "<=", 0.05], [F1_front_along_m, "abs<=", 0.30], [F3_back_along_m, "abs<=", 0.15]]
+
+full_swing: &full_swing {any: [[P1_wrist_path_T, ">=", 3.0], [P4_followthrough_height_T, ">=", 0.0]]}
+
+shots:
+  leave:
+    req:
+      - [P1_wrist_path_T, "<=", 1.5]
+      - [P4_followthrough_height_T, "<=", 0.0]     # default 5: no follow-through = hands stay below shoulders
+      - [P5_lowest_hands_vs_hips_T, ">=", 0.0]
+    sup:
+      - [P4_followthrough_height_T, ">=", -0.2]
+  forward_defence:
+    req:
+      - [vote, front]
+      - [F5_base_along_m, "<=", 0.60]
+      - [P1_wrist_path_T, "between", 1.0, 3.0]
+      - [P4_followthrough_height_T, "<=", -0.5]
+      - [P2_swing_plane_ratio, "<=", 0.7]
+    sup:
+      - [H1_head_over_front_T, "<=", 0.4]
+      - [H2_head_drop_T, ">=", 0.2]
+      - [P5_lowest_hands_vs_hips_T, "<=", 0.3]
+      - [R1_open_T, "<=", 0.1]
+  drive:
+    req:
+      - [vote, front]
+      - [F5_base_along_m, "<=", 0.60]
+      - [P2_swing_plane_ratio, "<=", 0.7]
+      - *full_swing
+    sup:
+      - [H1_head_over_front_T, "<=", 0.4]
+  step_out:
+    req:
+      - [vote, advance]
+      - *full_swing
+    sup:
+      - [P4_followthrough_height_T, ">=", 0.5]
+  back_foot_defence:
+    req:
+      - [vote, back]
+      - [F1_front_along_m, "<=", 0.30]
+      - [P1_wrist_path_T, "between", 1.0, 3.0]
+      - [P2_swing_plane_ratio, "<=", 0.7]
+      - [P4_followthrough_height_T, "<=", -0.3]
+    sup:
+      - [K2_body_lowering_T, "<=", 0.2]
+      - [R1_open_T, "<=", 0.1]
+      - [F4_back_across_m, ">=", 0.05]
+  cut:
+    req:
+      - [P2_swing_plane_ratio, ">=", 1.5]
+      - [P3_swing_toward_off_T, ">=", 0.3]         # default 6
+    sup:
+      - [F3_back_along_m, "<=", -0.10]
+      - [F4_back_across_m, ">=", 0.10]
+      - [P6_arm_extension_T, ">=", 0.8]             # default 7
+      - [P5_lowest_hands_vs_hips_T, ">=", 0.0]
+  pull:
+    req:
+      - [P2_swing_plane_ratio, ">=", 1.5]
+      - [P3_swing_toward_off_T, "<=", -0.3]        # default 6
+      - [R1_open_T, ">=", 0.2]                      # default 4
+    sup:
+      - [F3_back_along_m, "<=", -0.10]              # W1 dropped (default 3)
+  sweep:
+    req:
+      - {any: [[K2_body_lowering_T, ">=", 0.6], [K1_back_knee_ratio, "<=", 0.35]]}
+      - [P2_swing_plane_ratio, ">=", 1.5]
+    sup:
+      - [P3_swing_toward_off_T, "<=", -0.3]
+      - [F1_front_along_m, ">=", 0.30]
+      - [H1_head_over_front_T, "<=", 0.5]
+
+hook:              # default 8: pull sub-case
+  rule: [hook_wrist_above_nose_T, ">=", 0.0]
+
+scoring:           # spec 4
+  sup_base: 0.7
+  sup_weight: 0.3
+  reject_if_any_req_below: 0.2
+  report_threshold: 0.6
+
+timing:            # approved checkpoint 4b
+  clear_ratio: 1.5                 # timing_factor = min(1, timing_ratio / 1.5)
+  low_quality_missing_frac: 0.2    # flag only
+
+# tree levels (spec 2), each scored from the same rules
+tree:
+  swing_plane:
+    vertical:   [P2_swing_plane_ratio, "<=", 0.7]
+    horizontal: [P2_swing_plane_ratio, ">=", 1.5]
+  extent:
+    compact: [[P1_wrist_path_T, "between", 1.0, 3.0], [P4_followthrough_height_T, "<=", -0.3]]
+    full:    *full_swing
+
+quality_groups:    # default 9 (NO LONGER USED: replaced by the timing factor, see timing:)
+  F1_front_along_m: [feet]
+  F3_back_along_m: [feet]
+  F4_back_across_m: [feet]
+  F5_base_along_m: [feet]
+  F6_front_knee_min_deg: [hips, knees, feet]
+  F7_stride_sep_T: [feet]
+  K1_back_knee_ratio: [knees, feet]
+  K2_body_lowering_T: [hips]
+  H1_head_over_front_T: [nose, feet]
+  H2_head_drop_T: [nose]
+  P1_wrist_path_T: [wrists]
+  P2_swing_plane_ratio: [wrists]
+  P3_swing_toward_off_T: [wrists]
+  P4_followthrough_height_T: [wrists, shoulders]
+  P5_lowest_hands_vs_hips_T: [wrists, hips]
+  P6_arm_extension_T: [wrists, shoulders]
+  R1_open_T: [shoulders]
+  hook_wrist_above_nose_T: [wrists, nose]

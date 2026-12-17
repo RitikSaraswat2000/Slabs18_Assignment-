@@ -1,0 +1,13 @@
+# Camera setups. From the client README: the camera was moved once,
+# between shot_10 and shot_11. This is session metadata, not shot information.
+setups:
+  A:
+    clips: [shot_01, shot_02, shot_03, shot_04, shot_05, shot_06, shot_07, shot_08, shot_09, shot_10]
+    calib: calib/setup_A.yaml
+  B:
+    clips: [shot_11, shot_12, shot_13, shot_14, shot_15]
+    calib: calib/setup_B.yaml
+
+video:
+  fps: 59.94
+  release_s: 2.0        # README: clips start 2 s before the ball is released

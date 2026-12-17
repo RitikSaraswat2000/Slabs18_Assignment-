@@ -1,0 +1,225 @@
+# Rule thresholds v4 (checkpoint 8) = v2 rules UNCHANGED + full-clip (0-5 s) trajectory rules,
+# all in ONE rule classifier. Each new rule is REQUIRED (full vote, user decision).
+# No separate trajectory score, no time stamps, no reference moment.
+# Full-clip rules (coaching definitions; big movement = 0.8 T as approved; shoulders ~1 T
+# above hips, so a high finish = hands >= 1.0 T above their stance height):
+#   leave            hands never go far sideways (<= 0.8 T)
+#   forward defence  hands compact sideways (<= 0.8 T), no high finish (<= 1.0 T up), hips lower >= 0.2 T
+#   back-foot def.   hands compact sideways, no high finish, hips stay tall (<= 0.2 T lower)
+#   drive            high finish (>= 1.0 T up); hands go up, down, up again
+#   step-out         high finish; hips travel >= 0.5 T
+#   cut              hands reach >= 0.8 T toward off; up then toward off
+#   pull             hands reach >= 0.8 T toward leg; up then toward leg; at least chest height (>= 0.5 T up)
+#   sweep            hips drop >= 0.5 T; hands reach >= 0.8 T toward leg
+# The full clip includes post-shot movement by design (user decision).
+# Thresholds were NOT read from the clips.
+#
+# --- v2 header follows ---
+widths: {m: 0.05, T: 0.1, deg: 5, ratio: 0.1, s: 0.05, flag: 0.1}
+units: {F1_front_along_m: m, F3_back_along_m: m, F4_back_across_m: m, F5_base_along_m: m, F6_front_knee_min_deg: deg, F7_stride_sep_T: T, K1_back_knee_ratio: ratio,
+  K2_body_lowering_T: T, H1_head_over_front_T: T, H2_head_drop_T: T, P1_wrist_path_T: T, P1_wrist_path_contact_T: T, P2_swing_plane_ratio: ratio,
+  P3_swing_toward_off_T: T, P4_followthrough_height_T: T, P5_lowest_hands_vs_hips_T: T, P6_arm_extension_T: T, R1_open_T: T, hook_wrist_above_nose_T: T,
+  X1_grip_angle_at_tc_deg: deg, X2_downswing_side_T: T, X2_downswing_drop_T: T, X2_path_off_frac: ratio, X2_path_leg_frac: ratio, X3_front_toe_turn_deg: deg,
+  X4_back_heel_lift_max_T: T, X6_torso_ratio_at_tc: ratio, X8_front_elbow_height_max_T: T, X9_head_sideways_max_abs_T: T, X10_hands_after_feet_s: s,
+  T2_side_reach_T: T, T2_reach_off_T: T, T2_reach_leg_T: T, T4_height_after_top_T: T, T5_finish_vs_shoulders_T: T, T6_hip_travel_T: T, T0_big_movement: flag,
+  T1_after_top_off: flag, T1_after_top_leg: flag, T1_after_top_down: flag, FC_hands_side_max: T, FC_hands_reach_up: T, FC_hands_reach_off: T,
+  FC_hands_reach_leg: T, FC_hips_reach_down: T, FC_hips_max_disp: T, FC_hands_up_then_off: flag, FC_hands_up_then_leg: flag, FC_hands_up_down_up: flag}
+along_pitch:
+  metrics: [F1_front_along_m, F3_back_along_m, F5_base_along_m]
+  max_plausible_abs_m: 1.5
+grip_guard:
+  len_metric: X1_grip_len_T
+  min_len_T: 0.15
+  metrics: [X1_grip_angle_at_tc_deg]
+footwork_vote:
+  front:
+  - [F1_front_along_m, '>=', 0.3]
+  - [K2_body_lowering_T, '>=', 0.25]
+  - [F6_front_knee_min_deg, <=, 150]
+  - [F7_stride_sep_T, '>=', 0.05]
+  - [X6_torso_ratio_at_tc, <=, 0.95]
+  - [X4_back_heel_lift_max_T, '>=', 0.1]
+  back:
+  - [F3_back_along_m, <=, -0.15]
+  - [K2_body_lowering_T, <=, 0.1]
+  - [F6_front_knee_min_deg, '>=', 160]
+  - [F7_stride_sep_T, '>=', 0.05]
+  - [X6_torso_ratio_at_tc, '>=', 1.0]
+  - [X4_back_heel_lift_max_T, <=, 0.05]
+  advance:
+  - [F5_base_along_m, '>=', 0.6]
+  - [F3_back_along_m, '>=', 0.3]
+  minimal:
+  - [F7_stride_sep_T, <=, 0.05]
+  - [F1_front_along_m, abs<=, 0.3]
+  - [F3_back_along_m, abs<=, 0.15]
+vertical_bat: &id003
+  mean:
+  - [X1_grip_angle_at_tc_deg, <=, 30]
+  - [P2_swing_plane_ratio, <=, 0.7]
+  - [T2_side_reach_T, <=, 0.8]
+horizontal_bat: &id004
+  mean:
+  - [X1_grip_angle_at_tc_deg, '>=', 60]
+  - [P2_swing_plane_ratio, '>=', 1.5]
+  - [T2_side_reach_T, '>=', 0.8]
+full_swing: &id002
+  any:
+  - [P1_wrist_path_contact_T, '>=', 3.0]
+  - [P4_followthrough_height_T, '>=', 0.0]
+high_front_elbow: &id001 [X8_front_elbow_height_max_T, '>=', -0.1]
+shots:
+  leave:
+    req:
+    - [P1_wrist_path_contact_T, <=, 1.5]
+    - [P4_followthrough_height_T, <=, 0.0]
+    - [X2_downswing_drop_T, <=, 0.3]
+    - [T0_big_movement, <=, 0.5]
+    - [FC_hands_side_max, <=, 0.8]
+    sup:
+    - [P4_followthrough_height_T, '>=', -0.2]
+    - [P5_lowest_hands_vs_hips_T, '>=', 0.0]
+    - any:
+      - [X9_head_sideways_max_abs_T, '>=', 0.5]
+      - [H2_head_drop_T, '>=', 0.5]
+  forward_defence:
+    req:
+    - [vote, front]
+    - [F5_base_along_m, <=, 0.6]
+    - [P1_wrist_path_contact_T, between, 1.0, 3.0]
+    - [P4_followthrough_height_T, <=, -0.5]
+    - mean:
+      - [X1_grip_angle_at_tc_deg, <=, 30]
+      - [P2_swing_plane_ratio, <=, 0.7]
+      - [T2_side_reach_T, <=, 0.8]
+    - [FC_hands_side_max, <=, 0.8]
+    - [FC_hands_reach_up, <=, 1.0]
+    - [FC_hips_reach_down, '>=', 0.2]
+    sup:
+    - [H1_head_over_front_T, <=, 0.4]
+    - [H2_head_drop_T, '>=', 0.2]
+    - [P5_lowest_hands_vs_hips_T, <=, 0.3]
+    - [R1_open_T, <=, 0.1]
+    - *id001
+    - [X6_torso_ratio_at_tc, <=, 0.95]
+    - [T5_finish_vs_shoulders_T, <=, -0.3]
+    - [T1_after_top_down, '>=', 0.5]
+  drive:
+    req:
+    - [vote, front]
+    - [F5_base_along_m, <=, 0.6]
+    - mean:
+      - [X1_grip_angle_at_tc_deg, <=, 30]
+      - [P2_swing_plane_ratio, <=, 0.7]
+      - [T2_side_reach_T, <=, 0.8]
+    - *id002
+    - [FC_hands_reach_up, '>=', 1.0]
+    - [FC_hands_up_down_up, '>=', 0.5]
+    sup:
+    - [H1_head_over_front_T, <=, 0.4]
+    - *id001
+    - [X4_back_heel_lift_max_T, '>=', 0.1]
+    - [T5_finish_vs_shoulders_T, '>=', 0.0]
+    - [T1_after_top_down, '>=', 0.5]
+  step_out:
+    req:
+    - [vote, advance]
+    - *id002
+    - [FC_hands_reach_up, '>=', 1.0]
+    - [FC_hips_max_disp, '>=', 0.5]
+    sup:
+    - [P4_followthrough_height_T, '>=', 0.5]
+    - [X10_hands_after_feet_s, '>=', 0.2]
+    - [T6_hip_travel_T, '>=', 0.5]
+  back_foot_defence:
+    req:
+    - [vote, back]
+    - [F1_front_along_m, <=, 0.3]
+    - [P1_wrist_path_contact_T, between, 1.0, 3.0]
+    - mean:
+      - [X1_grip_angle_at_tc_deg, <=, 30]
+      - [P2_swing_plane_ratio, <=, 0.7]
+      - [T2_side_reach_T, <=, 0.8]
+    - [P4_followthrough_height_T, <=, -0.3]
+    - [FC_hands_side_max, <=, 0.8]
+    - [FC_hands_reach_up, <=, 1.0]
+    - [FC_hips_reach_down, <=, 0.2]
+    sup:
+    - [K2_body_lowering_T, <=, 0.2]
+    - [R1_open_T, <=, 0.1]
+    - [F4_back_across_m, '>=', 0.05]
+    - *id001
+    - [T5_finish_vs_shoulders_T, <=, -0.3]
+    - [T1_after_top_down, '>=', 0.5]
+  cut:
+    req:
+    - mean:
+      - [X1_grip_angle_at_tc_deg, '>=', 60]
+      - [P2_swing_plane_ratio, '>=', 1.5]
+      - [T2_side_reach_T, '>=', 0.8]
+    - any:
+      - [X2_downswing_side_T, '>=', 0.3]
+      - [X2_path_off_frac, '>=', 0.4]
+      - [T1_after_top_off, '>=', 0.5]
+    - [FC_hands_reach_off, '>=', 0.8]
+    - [FC_hands_up_then_off, '>=', 0.5]
+    sup:
+    - [F3_back_along_m, <=, -0.1]
+    - [F4_back_across_m, '>=', 0.1]
+    - [P6_arm_extension_T, '>=', 0.8]
+    - [P5_lowest_hands_vs_hips_T, '>=', 0.0]
+    - [X2_downswing_drop_T, '>=', 0.3]
+    - [T2_reach_off_T, '>=', 0.8]
+  pull:
+    req:
+    - mean:
+      - [X1_grip_angle_at_tc_deg, '>=', 60]
+      - [P2_swing_plane_ratio, '>=', 1.5]
+      - [T2_side_reach_T, '>=', 0.8]
+    - any:
+      - [X2_path_leg_frac, '>=', 0.4]
+      - [X2_downswing_side_T, <=, -0.3]
+      - [T1_after_top_leg, '>=', 0.5]
+    - [R1_open_T, '>=', 0.2]
+    - [FC_hands_reach_leg, '>=', 0.8]
+    - [FC_hands_up_then_leg, '>=', 0.5]
+    - [FC_hands_reach_up, '>=', 0.5]
+    sup:
+    - [F3_back_along_m, <=, -0.1]
+    - [X3_front_toe_turn_deg, <=, -20]
+    - [T4_height_after_top_T, '>=', 0.5]
+    - [T2_reach_leg_T, '>=', 0.8]
+  sweep:
+    req:
+    - any:
+      - [K2_body_lowering_T, '>=', 0.6]
+      - [K1_back_knee_ratio, <=, 0.35]
+    - mean:
+      - [X1_grip_angle_at_tc_deg, '>=', 60]
+      - [P2_swing_plane_ratio, '>=', 1.5]
+      - [T2_side_reach_T, '>=', 0.8]
+    - [FC_hips_reach_down, '>=', 0.5]
+    - [FC_hands_reach_leg, '>=', 0.8]
+    sup:
+    - [P3_swing_toward_off_T, <=, -0.3]
+    - [F1_front_along_m, '>=', 0.3]
+    - [H1_head_over_front_T, <=, 0.5]
+    - [X6_torso_ratio_at_tc, <=, 0.85]
+    - [X2_path_leg_frac, '>=', 0.4]
+    - [T4_height_after_top_T, <=, 0.2]
+    - [T1_after_top_leg, '>=', 0.5]
+    - [T2_reach_leg_T, '>=', 0.8]
+hook:
+  rule: [hook_wrist_above_nose_T, '>=', 0.0]
+scoring: {sup_base: 0.7, sup_weight: 0.3, reject_if_any_req_below: 0.2, report_threshold: 0.6}
+timing: {clear_ratio: 1.5, low_quality_missing_frac: 0.2}
+tree:
+  swing_plane:
+    vertical: *id003
+    horizontal: *id004
+  extent:
+    compact:
+    - [P1_wrist_path_contact_T, between, 1.0, 3.0]
+    - [P4_followthrough_height_T, <=, -0.3]
+    full: *id002
+quality_groups: {}

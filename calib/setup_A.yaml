@@ -1,0 +1,35 @@
+# Calibration for camera setup A (shot_01 .. shot_10)
+# Points picked by hand from frame 0 of shot_01 (before the bowler moves; no shot
+# information), on zoomed crops with a pixel grid. Image coordinates are in pixels
+# of the 1080x1920 frame.
+#
+# World (ground) frame, metres:
+#   X = across the pitch, + toward the OFF side (image left for a right-handed batter)
+#   Y = along the pitch, 0 at the batter-end stumps, + toward the bowler/camera
+# Laws of Cricket: stumps 22.86 cm wide overall (Law 8); assume stump diameter 3.65 cm,
+# so outer stump centres sit at +-0.096 m. Stump to stump 20.12 m (Law 6, standard
+# length assumed). Popping crease 1.22 m in front of the bowling crease (Law 7).
+source_frame: {clip: shot_01, frame: 0}
+
+points:
+  # image [x, y]           world [X, Y]
+  far_off_stump_base:    {img: [628.8, 1040.0], world: [ 0.096, 0.0]}
+  far_middle_stump_base: {img: [639.5, 1040.0], world: [ 0.000, 0.0]}
+  far_leg_stump_base:    {img: [650.3, 1040.0], world: [-0.096, 0.0]}
+  near_off_stump_base:   {img: [491.0, 1835.0], world: [ 0.096, 20.12]}
+  near_middle_stump_base: {img: [558.5, 1836.0], world: [ 0.000, 20.12]}
+  near_leg_stump_base:   {img: [628.5, 1837.0], world: [-0.096, 20.12]}
+
+# Near-end popping crease: a horizontal image line. Its world points are made by
+# intersecting it with the image lines joining matching near and far stumps
+# (those lines are X = const on the ground).
+near_popping_crease_y: 1605.0
+near_popping_crease_world_Y: 18.90
+
+notes:
+  - Far stump bases sit partly behind practice balls; base y is uncertain by about +-3 px.
+  - Batter-end creases are not visible, so the far end is fixed by the stumps only.
+
+# Batter crop box [x0, y0, x1, y1] for pose extraction (covers the crease area with
+# room for strides, step-outs and a raised bat).
+crop_box: [470, 680, 870, 1140]

@@ -1,0 +1,22 @@
+# Calibration for camera setup B (shot_11 .. shot_15)
+# Points picked by hand from frame 0 of shot_11 (before the bowler moves; no shot
+# information), on zoomed crops with a pixel grid. Same world frame as setup A.
+source_frame: {clip: shot_11, frame: 0}
+
+points:
+  far_off_stump_base:    {img: [488.0, 1040.0], world: [ 0.096, 0.0]}
+  far_middle_stump_base: {img: [498.0, 1040.0], world: [ 0.000, 0.0]}
+  # far leg stump hidden behind the batter's pad in this frame: not used
+  near_off_stump_base:   {img: [364.0, 1830.0], world: [ 0.096, 20.12]}
+  near_middle_stump_base: {img: [430.0, 1830.0], world: [ 0.000, 20.12]}
+  near_leg_stump_base:   {img: [500.0, 1828.0], world: [-0.096, 20.12]}
+
+near_popping_crease_y: 1600.0
+near_popping_crease_world_Y: 18.90
+
+notes:
+  - Far leg stump hidden by the batter; only off and middle stumps used at the far end.
+  - Far stump bases sit partly behind practice balls; base y is uncertain by about +-3 px.
+  - Batter-end creases are not visible, so the far end is fixed by the stumps only.
+
+crop_box: [320, 680, 720, 1140]
